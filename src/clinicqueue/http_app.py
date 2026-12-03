@@ -29,8 +29,15 @@ CLN_ROUTES: Tuple[Dict[str, str], ...] = (
     {"method": "POST", "path": "/api/v1/restrictions", "summary": "设置或解除禁售/停权约束"},
     {"method": "POST", "path": "/api/v1/grants", "summary": "更新或撤销会话/文档访问授权"},
     {"method": "POST", "path": "/api/v1/telemetry", "summary": "写入双时点遥测或实验指标读数"},
-    {"method": "POST", "path": "/api/v1/breaker/trip", "summary": "手工触发保护熔断"},
-    {"method": "POST", "path": "/api/v1/breaker/reset", "summary": "重置保护熔断开关"},
+    {"method": "GET", "path": "/api/v1/experiment", "summary": "查询实验分流配置与技师组熔断范围台账"},
+    {"method": "POST", "path": "/api/v1/experiment/config", "summary": "更新实验分流比例与熔断阈值配置"},
+    {"method": "POST", "path": "/api/v1/experiment/evaluate", "summary": "按查询时点重算分层熔断范围（迟到记录不触发）"},
+    {"method": "POST", "path": "/api/v1/experiment/rollback", "summary": "全局停用指定排序策略（仅该策略旧回执失效）"},
+    {"method": "POST", "path": "/api/v1/experiment/restore", "summary": "恢复被全局停用的排序策略"},
+    {"method": "POST", "path": "/api/v1/breaker/trip", "summary": "手工触发全局保护熔断"},
+    {"method": "POST", "path": "/api/v1/breaker/reset", "summary": "重置全局保护熔断开关"},
+    {"method": "POST", "path": "/api/v1/breaker/scopes/trip", "summary": "手工熔断指定实验层+技师组范围"},
+    {"method": "POST", "path": "/api/v1/breaker/scopes/reset", "summary": "复位技师组粒度熔断范围"},
     {"method": "GET", "path": "/api/v1/receipts/<receipt_id>", "summary": "核验历史回执是否仍与在线世代一致"},
     {"method": "POST", "path": "/api/v1/receipts/<receipt_id>/feedback", "summary": "提交绑定回执的业务反馈（陈旧回执返回 409）"},
 )
@@ -122,6 +129,10 @@ class RehabSlotRequestHandler(BaseHTTPRequestHandler):
                 HTTPStatus.OK,
                 {"rules": self._pipe.list_cln_lexicon_rules()},
             )
+            return
+
+        if route == "/api/v1/experiment":
+            self._send_cln_json(HTTPStatus.OK, self._pipe.get_cln_experiment_status())
             return
 
         if route == "/api/v1/catalog":
@@ -246,6 +257,37 @@ class RehabSlotRequestHandler(BaseHTTPRequestHandler):
                 self._send_cln_json(HTTPStatus.OK, res)
                 return
 
+            if route == "/api/v1/experiment/config":
+                res = self._pipe.save_cln_experiment_config(body, at=at)
+                self._send_cln_json(HTTPStatus.OK, res)
+                return
+
+            if route == "/api/v1/experiment/evaluate":
+                res = self._pipe.evaluate_cln_experiment(
+                    at=str(body.get("at", at)),
+                    layer=str(body.get("layer", "")),
+                    persist=bool(body.get("persist", True)),
+                )
+                self._send_cln_json(HTTPStatus.OK, res)
+                return
+
+            if route == "/api/v1/experiment/rollback":
+                res = self._pipe.rollback_cln_ranking_strategy(
+                    strategy=str(body.get("strategy", "cln_diversity_mmr_v1")),
+                    reason=str(body.get("reason", "CLN_MANUAL_STRATEGY_ROLLBACK")),
+                    at=at,
+                )
+                self._send_cln_json(HTTPStatus.OK, res)
+                return
+
+            if route == "/api/v1/experiment/restore":
+                res = self._pipe.restore_cln_ranking_strategy(
+                    strategy=str(body.get("strategy", "cln_diversity_mmr_v1")),
+                    at=at,
+                )
+                self._send_cln_json(HTTPStatus.OK, res)
+                return
+
             if route == "/api/v1/breaker/trip":
                 res = self._pipe.trip_cln_breaker(str(body.get("reason", "CLN_MANUAL_TRIP")), at=at)
                 self._send_cln_json(HTTPStatus.OK, res)
@@ -253,6 +295,28 @@ class RehabSlotRequestHandler(BaseHTTPRequestHandler):
 
             if route == "/api/v1/breaker/reset":
                 res = self._pipe.reset_cln_breaker(at=at)
+                self._send_cln_json(HTTPStatus.OK, res)
+                return
+
+            if route == "/api/v1/breaker/scopes/trip":
+                res = self._pipe.trip_cln_breaker_scope(
+                    layer=str(body.get("layer", "")),
+                    therapist_group=str(body.get("therapist_group", body.get("zone", ""))),
+                    reason=str(body.get("reason", "CLN_MANUAL_SCOPE_TRIP")),
+                    at=at,
+                    exposures=int(body.get("exposures", 0)),
+                    failures=int(body.get("failures", 0)),
+                    failure_rate=float(body.get("failure_rate", 0.0)),
+                )
+                self._send_cln_json(HTTPStatus.OK, res)
+                return
+
+            if route == "/api/v1/breaker/scopes/reset":
+                res = self._pipe.reset_cln_breaker_scopes(
+                    at=at,
+                    layer=str(body.get("layer", "")),
+                    therapist_group=str(body.get("therapist_group", body.get("zone", ""))),
+                )
                 self._send_cln_json(HTTPStatus.OK, res)
                 return
 

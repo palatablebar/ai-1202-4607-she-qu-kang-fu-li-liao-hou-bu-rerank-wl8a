@@ -93,7 +93,8 @@ def _build_cln_schema_statements() -> Tuple[str, ...]:
             cln_arrived_at TEXT NOT NULL,
             cln_exp_arm TEXT NOT NULL,
             cln_arm_impr INTEGER NOT NULL,
-            cln_arm_fail INTEGER NOT NULL
+            cln_arm_fail INTEGER NOT NULL,
+            cln_layer TEXT NOT NULL DEFAULT ''
         )
         """,
         """
@@ -105,7 +106,8 @@ def _build_cln_schema_statements() -> Tuple[str, ...]:
             cln_editions_json TEXT NOT NULL,
             cln_edition_digest TEXT NOT NULL,
             cln_result_ids_json TEXT NOT NULL,
-            cln_feedback_cnt INTEGER NOT NULL DEFAULT 0
+            cln_feedback_cnt INTEGER NOT NULL DEFAULT 0,
+            cln_experiment_json TEXT NOT NULL DEFAULT '{}'
         )
         """,
         """
@@ -145,11 +147,20 @@ class ClinicWalLedger:
         with self._cln_conn:
             for ddl_sql in _build_cln_schema_statements():
                 self._cln_conn.execute(ddl_sql)
+            self._cln_ensure_column("cln_telemetry_feed", "cln_layer", "TEXT NOT NULL DEFAULT ''")
+            self._cln_ensure_column("cln_issued_receipts", "cln_experiment_json", "TEXT NOT NULL DEFAULT '{}'")
             for slot_name in CLN_EDITION_SLOTS:
                 self._cln_conn.execute(
                     "INSERT OR IGNORE INTO cln_edition_ledger (cln_domain_slot, cln_generation, cln_updated_at) VALUES (?, ?, ?)",
                     (slot_name, 1, init_at),
                 )
+
+    def _cln_ensure_column(self, table_name: str, column_name: str, column_decl: str) -> None:
+        """对早期快照数据库做幂等加列迁移（SQLite 不支持 IF NOT EXISTS 加列）。"""
+        cln_cols = self._cln_conn.execute(f"PRAGMA table_info({table_name})").fetchall()
+        cln_existing = {str(row[1]) for row in cln_cols}
+        if column_name not in cln_existing:
+            self._cln_conn.execute(f"ALTER TABLE {table_name} ADD COLUMN {column_name} {column_decl}")
 
     def fetch_cln_counts(self) -> Dict[str, int]:
         """返回关键表当前记录数，用于健康检查与运维巡检。"""

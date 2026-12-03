@@ -7,9 +7,20 @@ from typing import Dict, List, Sequence
 from clinicqueue.booking_voucher.contracts import RehabSlotEditionVector, RehabSlotReceiptCheck
 
 
-def cln_compute_edition_digest(cln_editions: RehabSlotEditionVector, cln_iids: Sequence[str], cln_outc: str) -> str:
+def cln_compute_edition_digest(
+    cln_editions: RehabSlotEditionVector,
+    cln_iids: Sequence[str],
+    cln_outc: str,
+    cln_strategy: str = "",
+) -> str:
     cln_body = json.dumps(
-        {"editions": cln_editions.serialize_cln_editions(), "items": list(cln_iids), "outcome": cln_outc, "pkg": "clinicqueue"},
+        {
+            "editions": cln_editions.serialize_cln_editions(),
+            "items": list(cln_iids),
+            "outcome": cln_outc,
+            "strategy": cln_strategy or "",
+            "pkg": "clinicqueue",
+        },
         sort_keys=True,
         ensure_ascii=False,
     )

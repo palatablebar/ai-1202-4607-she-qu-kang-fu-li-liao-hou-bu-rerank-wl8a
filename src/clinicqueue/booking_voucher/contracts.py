@@ -28,8 +28,10 @@ class BookingVoucher:
     cln_edition_digest: str
     cln_item_ids: Tuple[str, ...] = field(default_factory=tuple)
     cln_feedback_cnt: int = 0
+    cln_experiment: Dict[str, Any] = field(default_factory=dict)
 
     def serialize_cln_receipt(self) -> Dict[str, Any]:
+        cln_experiment = dict(self.cln_experiment or {})
         return {
             "receipt_id": self.cln_receipt_id,
             "issued_at": self.cln_issued_at,
@@ -39,6 +41,8 @@ class BookingVoucher:
             "edition_digest": self.cln_edition_digest,
             "item_ids": list(self.cln_item_ids),
             "feedback_count": self.cln_feedback_cnt,
+            "ranking_strategy": str(cln_experiment.get("ranking_strategy", "") or cln_experiment.get("served_strategy", "")),
+            "experiment": cln_experiment,
         }
 
 
@@ -50,6 +54,7 @@ class RehabSlotReceiptCheck:
     cln_mismatched: Tuple[str, ...] = field(default_factory=tuple)
     cln_bound_ed: Dict[str, int] = field(default_factory=dict)
     cln_live_ed: Dict[str, int] = field(default_factory=dict)
+    cln_detail: Dict[str, Any] = field(default_factory=dict)
 
     def serialize_cln_check(self) -> Dict[str, Any]:
         return {
@@ -59,4 +64,5 @@ class RehabSlotReceiptCheck:
             "mismatched_slots": list(self.cln_mismatched),
             "bound_editions": dict(self.cln_bound_ed),
             "live_editions": dict(self.cln_live_ed),
+            "detail": dict(self.cln_detail),
         }

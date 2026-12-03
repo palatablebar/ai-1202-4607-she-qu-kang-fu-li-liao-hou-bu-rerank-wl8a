@@ -16,6 +16,7 @@
 | M5 | 爽约率双时点特征 | 读取请求前已达的时段履约率，防止未来就诊记录穿越。 | `src/clinicqueue/attendance_signals/contracts.py`, `src/clinicqueue/attendance_signals/noshow_feed.py`, `src/clinicqueue/attendance_signals/service.py` | `tests/test_attendance_signals.py` |
 | M6 | 温度校准与多样性重排 | 执行防溢出温度校准、MMR 技师打散与时效衰减重排。 | `src/clinicqueue/diversity_reranker/contracts.py`, `src/clinicqueue/diversity_reranker/mmr_scheduler.py`, `src/clinicqueue/diversity_reranker/service.py` | `tests/test_diversity_reranker.py` |
 | M7 | 候补排号回执核验 | 保存排号凭据与上游世代，空档或禁忌变化后拒绝旧回执。 | `src/clinicqueue/booking_voucher/contracts.py`, `src/clinicqueue/booking_voucher/queue_audit.py`, `src/clinicqueue/booking_voucher/service.py` | `tests/test_booking_voucher.py` |
+| M8 | 实验分流与分层熔断 | 实验层内确定性哈希分桶；按 `(layer, therapist_group)` 聚合到达时点前的失败率与样本量， scoped 熔断并对范围内新排班回退基线；回执按策略绑定核验。 | `src/clinicqueue/experiment_lab/contracts.py`, `src/clinicqueue/experiment_lab/splitter.py`, `src/clinicqueue/experiment_lab/guardrail.py`, `src/clinicqueue/experiment_lab/service.py` | `tests/test_experiment_split.py` |
 
 ## 深度陷阱登记表
 
@@ -33,3 +34,7 @@
 | TRAP-50 | 监测实验分组流量配比偏斜（SRM）及异常失败率，超阈值立即触发护栏告警与熔断 | `src/clinicqueue/attendance_signals/noshow_feed.py` | `tests/test_attendance_signals.py::TestRehabSlotTelemetry::test_srm_guardrail_breach_detection` |
 | TRAP-53 | 上游词典、目录、禁售或遥测任一变更均推进对应世代位并向回执与审计模块实时传播 | `src/clinicqueue/booking_voucher/service.py` | `tests/test_booking_voucher.py::TestRehabSlotAudit::test_edition_vector_propagation` |
 | TRAP-54 | 脏查询、空白字符或过期凭据进入请求链时优雅退化并返回清晰可观测状态，不崩溃 | `src/clinicqueue/therapy_intent/service.py` | `tests/test_therapy_intent.py::TestRehabSlotLexicon::test_dirty_query_graceful_degradation` |
+| TRAP-55 | 实验分流必须在同一互斥层内按主体稳定哈希分桶（流量比例半开边界），且排号员仍只从 `/api/v1/sessions` 原入口取排班，不另开排序入口 | `src/clinicqueue/experiment_lab/splitter.py`, `src/clinicqueue/pipeline.py` | `tests/test_experiment_split.py::TestExperimentSplitter` / `TestExperimentRoutingAndReceipts::test_treatment_traffic_uses_diversity_strategy` |
+| TRAP-56 | 熔断范围取 `(实验层, 技师组)` 粒度：失败率超限且样本达最小量才熔断；样本不足组只标记 `insufficient_sample` 不熔断但全量建范围行，避免范围过窄漏异常、整层停试切断新旧对照流量 | `src/clinicqueue/experiment_lab/guardrail.py` | `tests/test_experiment_split.py::TestScopedGuardrail::test_breach_threshold_and_min_sample_gate` / `TestExperimentRoutingAndReceipts::test_sparse_group_keeps_new_vs_old_comparison_traffic` |
+| TRAP-57 | 熔断评估只统计到达时刻 `cln_arrived_at <= 查询时刻 at` 的记录，晚到记录（含边界外一秒）不触发熔断；持久化熔断的生效时刻也不得晚于查询时刻 | `src/clinicqueue/experiment_lab/guardrail.py` | `tests/test_experiment_split.py::TestScopedGuardrail::test_late_arriving_records_do_not_trigger` / `test_arrival_boundary_is_inclusive` |
+| TRAP-58 | 熔断范围内的新排班按组回退基线重排（RRF/基础分/曝光位次），跨组查询仅熔断组切换；回执摘要纳入排序策略，核验遇排序回退时仅判停用策略（或熔断范围新策略）的旧回执失效，基线回执与健康范围回执仍有效，且策略判定不推进四维世代 | `src/clinicqueue/diversity_reranker/mmr_scheduler.py`, `src/clinicqueue/booking_voucher/service.py`, `src/clinicqueue/experiment_lab/service.py` | `tests/test_experiment_split.py::TestExperimentRoutingAndReceipts::test_tripped_group_new_schedules_use_baseline_rerank` / `test_old_treatment_receipt_invalid_but_baseline_receipt_valid` / `test_global_strategy_rollback_only_kills_disabled_strategy_receipts` |

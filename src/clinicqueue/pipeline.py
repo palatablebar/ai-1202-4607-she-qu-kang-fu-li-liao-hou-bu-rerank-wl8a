@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
@@ -14,6 +15,8 @@ from clinicqueue.slot_recall.service import RehabSlotRecallService
 from clinicqueue.attendance_signals.service import RehabSlotTelemetryService
 from clinicqueue.diversity_reranker.service import RehabSlotRankerService
 from clinicqueue.booking_voucher.service import RehabSlotAuditService, RehabSlotStaleReceiptError
+from clinicqueue.experiment_lab.contracts import CLN_STRATEGY_BASELINE
+from clinicqueue.experiment_lab.service import RehabExperimentService
 
 
 class TherapyQueuePipeline:
@@ -30,11 +33,13 @@ class TherapyQueuePipeline:
         self.cln_telemetry = RehabSlotTelemetryService(conn)
         self.cln_ranker = RehabSlotRankerService(conn)
         self.cln_audit = RehabSlotAuditService(conn)
+        self.cln_experiment = RehabExperimentService(conn)
 
     def read_cln_status(self) -> Dict[str, Any]:
         """汇总数据库模式、表记录数、四维世代与熔断状态。"""
         with self.cln_lock:
             editions = self.cln_audit.read_cln_editions()
+            experiment_status = self.cln_experiment.serialize_cln_status()
             return {
                 "service": "clinicqueue",
                 "title": "社区康复理疗候补重排",
@@ -44,6 +49,7 @@ class TherapyQueuePipeline:
                 "editions": editions.serialize_cln_editions(),
                 "active_schema": self.cln_telemetry.active_cln_schema(),
                 "breaker_tripped": self.cln_ranker.is_cln_breaker_tripped(),
+                "experiment": experiment_status,
                 "counts": self.cln_store.fetch_cln_counts(),
             }
 
@@ -79,7 +85,35 @@ class TherapyQueuePipeline:
                 visibility,
                 zone,
             )
+            readings = self.cln_telemetry.list_cln_points()
             bundle = self.cln_telemetry.resolve_cln_bundle(items, at)
+            cln_group_map = {it.slot_id: it.therapist_group for it in items}
+            candidate_groups = [
+                cln_group_map[hit.slot_id]
+                for hit in recall_res.cln_hits
+                if hit.slot_id in cln_group_map
+            ]
+            routing = self.cln_experiment.build_cln_routing(
+                at=at,
+                layer=layer,
+                subject_id=subject_id,
+                user_id=user_id,
+                query_text=query_text,
+                readings=readings,
+                clinic_slots=items,
+                candidate_groups=candidate_groups,
+            )
+            # 兼容原有手工全局熔断开关：触发后所有技师组统一回退基线重排。
+            if self.cln_ranker.is_cln_breaker_tripped():
+                routing = replace(
+                    routing,
+                    cln_breaker_tripped=True,
+                    cln_fallback=True,
+                    cln_served_strategy=CLN_STRATEGY_BASELINE,
+                    cln_served_arm="control",
+                    cln_trip_reason="CLN_MANUAL_GLOBAL_BREAKER",
+                    cln_group_strategy={g: CLN_STRATEGY_BASELINE for g in routing.cln_group_strategy},
+                )
             plan = self.cln_ranker.rank_cln_candidates(
                 recall_res,
                 items,
@@ -88,6 +122,7 @@ class TherapyQueuePipeline:
                 subject_id,
                 layer,
                 at,
+                cln_routing=routing,
             )
             slip = self.cln_audit.issue_cln_receipt(
                 parsed,
@@ -97,6 +132,7 @@ class TherapyQueuePipeline:
                 bundle.cln_tel_gen,
                 at,
                 export_receipt_path,
+                cln_experiment=plan.cln_experiment,
             )
             plan_data = plan.serialize_cln_plan()
             return {
@@ -105,9 +141,15 @@ class TherapyQueuePipeline:
                 "outcome_code": plan_data["outcome_code"],
                 "ranked_sessions": plan_data["ranked_sessions"],
                 "quota_allocation": plan_data["quota_allocation"],
+                "experiment_layer": routing.cln_layer,
                 "experiment_arm": plan_data["experiment_arm"],
+                "ranking_strategy": plan_data["ranking_strategy"],
                 "breaker_tripped": plan_data["breaker_tripped"],
                 "breaker_reason": plan_data["breaker_reason"],
+                "breaker_scopes": [
+                    scope.serialize_cln_scope() for scope in (routing.cln_report.cln_tripped_scopes if routing.cln_report else ())
+                ],
+                "experiment": plan_data["experiment"],
                 "grounded_answer": plan_data["grounded_answer"],
                 "query_analysis": parsed.serialize_cln_query(),
                 "visibility": visibility.serialize_cln_visibility(),
@@ -177,6 +219,56 @@ class TherapyQueuePipeline:
     def reset_cln_breaker(self, at: str) -> Dict[str, Any]:
         with self.cln_lock:
             return self.cln_ranker.reset_cln_breaker(at)
+
+    def get_cln_experiment_status(self) -> Dict[str, Any]:
+        with self.cln_lock:
+            return self.cln_experiment.serialize_cln_status()
+
+    def save_cln_experiment_config(self, payload: Dict[str, Any], at: str) -> Dict[str, Any]:
+        with self.cln_lock:
+            config = self.cln_experiment.save_cln_config(payload, at)
+            return config.serialize_cln_config()
+
+    def evaluate_cln_experiment(
+        self,
+        at: str,
+        layer: str = "",
+        persist: bool = True,
+    ) -> Dict[str, Any]:
+        """按查询时点重算技师组熔断范围（晚于 ``at`` 到达的记录不参与）并合并台账。"""
+        with self.cln_lock:
+            report = self.cln_experiment.evaluate_cln_report(at=at, layer=layer, persist=persist)
+            state = self.cln_experiment.load_cln_breaker_state()
+            return {"report": report.serialize_cln_report(), "breaker": state.serialize_cln_breaker()}
+
+    def trip_cln_breaker_scope(
+        self,
+        layer: str,
+        therapist_group: str,
+        reason: str,
+        at: str,
+        exposures: int = 0,
+        failures: int = 0,
+        failure_rate: float = 0.0,
+    ) -> Dict[str, Any]:
+        with self.cln_lock:
+            return self.cln_experiment.trip_cln_scope(
+                layer, therapist_group, reason, at,
+                exposures=exposures, failures=failures, failure_rate=failure_rate,
+            )
+
+    def reset_cln_breaker_scopes(self, at: str, layer: str = "", therapist_group: str = "") -> Dict[str, Any]:
+        with self.cln_lock:
+            return self.cln_experiment.reset_cln_scopes(at, layer=layer, therapist_group=therapist_group)
+
+    def rollback_cln_ranking_strategy(self, strategy: str, reason: str, at: str) -> Dict[str, Any]:
+        """整层/全局排序回退：停用指定新策略，仅绑定该策略的旧回执核验失效。"""
+        with self.cln_lock:
+            return self.cln_experiment.rollback_cln_strategy(strategy, reason, at)
+
+    def restore_cln_ranking_strategy(self, strategy: str, at: str) -> Dict[str, Any]:
+        with self.cln_lock:
+            return self.cln_experiment.restore_cln_strategy(strategy, at)
 
     def verify_cln_receipt(self, receipt_id: str) -> Dict[str, Any]:
         with self.cln_lock:

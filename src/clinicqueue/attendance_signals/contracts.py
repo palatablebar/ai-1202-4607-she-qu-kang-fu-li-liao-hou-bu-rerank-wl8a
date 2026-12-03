@@ -13,6 +13,7 @@ class RehabSlotTelemetryPoint:
     cln_exp_arm: str = ""
     cln_arm_impr: int = 0
     cln_arm_fail: int = 0
+    cln_layer: str = ""
 
     def serialize_cln_point(self) -> Dict[str, Any]:
         return {
@@ -23,6 +24,7 @@ class RehabSlotTelemetryPoint:
             "sampled_at": self.cln_sampled_at,
             "ingested_at": self.cln_arrived_at,
             "arm": self.cln_exp_arm,
+            "layer": self.cln_layer,
             "exposures": self.cln_arm_impr,
             "failures": self.cln_arm_fail,
         }

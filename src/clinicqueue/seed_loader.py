@@ -156,8 +156,8 @@ def load_cln_baseline_seed(
             conn.execute(
                 "INSERT INTO cln_telemetry_feed "
                 "(slot_id, cln_obs_val, cln_obs_unit, cln_schema_ver, cln_sampled_at, cln_arrived_at, "
-                "cln_exp_arm, cln_arm_impr, cln_arm_fail) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "cln_exp_arm, cln_arm_impr, cln_arm_fail, cln_layer) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     str(pt["item_id"]),
                     float(pt["value"]),
@@ -168,6 +168,7 @@ def load_cln_baseline_seed(
                     str(pt.get("arm", "")),
                     int(pt.get("exposures", 0)),
                     int(pt.get("failures", 0)),
+                    str(pt.get("layer", "")),
                 ),
             )
 

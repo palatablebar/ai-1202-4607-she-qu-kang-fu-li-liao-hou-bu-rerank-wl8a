@@ -19,6 +19,7 @@
 - **M5 `attendance_signals`（爽约率双时点特征）**：读取请求前已达的时段履约率，防止未来就诊记录穿越。
 - **M6 `diversity_reranker`（温度校准与多样性重排）**：执行防溢出温度校准、MMR 技师打散与时效衰减重排。
 - **M7 `booking_voucher`（候补排号回执核验）**：保存排号凭据与上游世代，空档或禁忌变化后拒绝旧回执。
+- **M8 `experiment_lab`（实验分流与分层熔断）**：实验层内按分流主体确定性哈希分桶（control 基线重排 / treatment 多样性 MMR）；按 `(layer, therapist_group)` 聚合到达时点前的失败率与样本量，超限范围熔断并把范围内新排班回退基线；晚于查询时刻到达的记录不触发熔断；回执绑定排序策略，回退时仅停用策略的旧回执失效。排号员仍从 `/api/v1/sessions` 原入口取排班、经 `/api/v1/receipts/<id>` 核验回执。
 
 ## 快速开始
 
@@ -30,6 +31,11 @@ PYTHONPATH=src python3 -m clinicqueue status
 # 2. 执行常规查询与脏数据退化演示
 PYTHONPATH=src python3 -m clinicqueue rerank-sessions --query "肩周松解空档 康复" --at "2026-12-02T10:00:00Z"
 PYTHONPATH=src python3 -m clinicqueue demo-dirty
+
+# 2b. 实验分流 + 技师组粒度熔断（原入口取排班，迟到记录不触发）
+PYTHONPATH=src python3 -m clinicqueue rerank-sessions --query "肩周松解空档 康复" --at "2026-12-02T10:00:00Z" --zone "张技师组" --layer rehab_exp --subject-id clerk-subj-1
+PYTHONPATH=src python3 -m clinicqueue experiment-evaluate --at "2026-12-02T11:00:00Z" --layer rehab_exp
+PYTHONPATH=src python3 -m clinicqueue experiment-status
 
 # 3. 启动 HTTP 服务（默认端口 18246）
 PYTHONPATH=src python3 -m clinicqueue serve --host 0.0.0.0 --port 18246

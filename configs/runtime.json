@@ -63,6 +63,25 @@
       "package": "booking_voucher",
       "title": "候补排号回执核验",
       "entry": "receipt/feedback"
+    },
+    {
+      "id": "M8",
+      "package": "experiment_lab",
+      "title": "实验分流与分层熔断",
+      "entry": "sessions/experiment"
     }
-  ]
+  ],
+  "experiment": {
+    "default_layer": "clinic_rehab_layer",
+    "traffic_pct": 50.0,
+    "arm_control": "control",
+    "arm_treatment": "treatment",
+    "baseline_strategy": "cln_baseline_rank",
+    "diversity_strategy": "cln_diversity_mmr_v1",
+    "failure_rate_limit": 0.1,
+    "min_exposures": 10,
+    "scope_granularity": ["layer", "therapist_group"],
+    "arrival_cutoff_field": "cln_arrived_at",
+    "late_arrivals_trigger_breaker": false
+  }
 }

@@ -19,6 +19,7 @@ class RehabSlotRankedEntry:
     cln_qstart: int = -1
     cln_qend: int = -1
     cln_members: Tuple[str, ...] = field(default_factory=tuple)
+    cln_strategy: str = ""
 
     def serialize_cln_entry(self) -> Dict[str, Any]:
         cln_out: Dict[str, Any] = {
@@ -38,6 +39,8 @@ class RehabSlotRankedEntry:
         }
         if self.cln_exp_arm:
             cln_out["assigned_arm"] = self.cln_exp_arm
+        if self.cln_strategy:
+            cln_out["ranking_strategy"] = self.cln_strategy
         if self.cln_quote:
             cln_out["citation"] = {
                 "quote": self.cln_quote,
@@ -58,6 +61,8 @@ class RehabSlotRankingPlan:
     cln_tripped: bool = False
     cln_trip_msg: str = ""
     cln_answer: str = ""
+    cln_strategy: str = ""
+    cln_experiment: Dict[str, Any] = field(default_factory=dict)
 
     def serialize_cln_plan(self) -> Dict[str, Any]:
         return {
@@ -65,7 +70,9 @@ class RehabSlotRankingPlan:
             "ranked_sessions": [e.serialize_cln_entry() for e in self.cln_entries],
             "quota_allocation": dict(self.cln_quotas),
             "experiment_arm": self.cln_exp_arm,
+            "ranking_strategy": self.cln_strategy,
             "breaker_tripped": self.cln_tripped,
             "breaker_reason": self.cln_trip_msg,
             "grounded_answer": self.cln_answer,
+            "experiment": dict(self.cln_experiment),
         }

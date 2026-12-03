@@ -47,6 +47,14 @@ def build_cln_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("status", help="输出服务台账统计、四维世代与熔断开关状态")
 
+    p_exp_status = sub.add_parser("experiment-status", help="查看实验分流配置与技师组粒度熔断范围台账")
+    p_exp_status.add_argument("--at", default="2026-12-02T10:00:00Z", help="评估时间戳（仅用于展示）")
+
+    p_exp_eval = sub.add_parser("experiment-evaluate", help="按查询时点重算实验层技师组熔断范围")
+    p_exp_eval.add_argument("--at", default="2026-12-02T20:00:00Z", help="查询/评估时间戳（ISO-8601 UTC）")
+    p_exp_eval.add_argument("--layer", default="", help="互斥实验层名（缺省使用配置默认层）")
+    p_exp_eval.add_argument("--no-persist", action="store_true", help="只评估不写入熔断台账")
+
     p_serve = sub.add_parser("serve", help="启动 ThreadingHTTPServer 在线接口服务")
     p_serve.add_argument("--host", default="0.0.0.0", help="监听主机地址")
     p_serve.add_argument(
@@ -116,6 +124,16 @@ def run_cln_cli(argv: Optional[Sequence[str]] = None) -> int:
     try:
         if ns.command == "status":
             _print_cln_json(pipe.read_cln_status())
+            return 0
+
+        if ns.command == "experiment-status":
+            _print_cln_json(pipe.get_cln_experiment_status())
+            return 0
+
+        if ns.command == "experiment-evaluate":
+            _print_cln_json(
+                pipe.evaluate_cln_experiment(at=ns.at, layer=ns.layer, persist=not ns.no_persist)
+            )
             return 0
 
         if ns.command == "serve":
