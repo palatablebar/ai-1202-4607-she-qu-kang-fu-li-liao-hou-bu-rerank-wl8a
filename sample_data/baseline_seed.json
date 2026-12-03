@@ -1,0 +1,193 @@
+{
+  "service": "clinicqueue",
+  "domain_label": "社区康复理疗中心",
+  "seeded_at": "2026-12-01T00:00:00Z",
+  "lexicon": [
+    {
+      "rule_id": "R-01",
+      "source": "肩周松解空档",
+      "canonical": "肩关节粘连手法松解",
+      "priority": 22,
+      "equiv_group": "rehab-shoulder",
+      "eff_start": "2026-01-01T00:00:00Z",
+      "eff_end": "2027-01-01T00:00:00Z"
+    },
+    {
+      "rule_id": "R-02",
+      "source": "肩周松解空档",
+      "canonical": "普通热敷体验",
+      "priority": 5,
+      "equiv_group": "rehab-heat",
+      "eff_start": "2026-01-01T00:00:00Z",
+      "eff_end": "2027-01-01T00:00:00Z"
+    },
+    {
+      "rule_id": "R-03",
+      "source": "腰椎牵引排号",
+      "canonical": "骨科术后腰椎间歇牵引",
+      "priority": 18,
+      "equiv_group": "rehab-lumbar",
+      "eff_start": "2026-01-01T00:00:00Z",
+      "eff_end": "2027-01-01T00:00:00Z"
+    }
+  ],
+  "items": [
+    {
+      "item_id": "CLN-701",
+      "title": "10:30 肩关节粘连手法松解 张技师组",
+      "zone": "张技师组",
+      "code": "SHD-1030-A",
+      "tags": [
+        "肩关节粘连手法松解",
+        "上午",
+        "手法",
+        "康复"
+      ],
+      "base_metric": 0.94,
+      "base_score": 0.93,
+      "exposure_pos": 1,
+      "is_new": false,
+      "window_start": "2026-12-01T00:00:00Z",
+      "window_end": "2026-12-02T14:00:00Z"
+    },
+    {
+      "item_id": "CLN-702",
+      "title": "11:00 肩关节粘连手法松解 张技师组加号",
+      "zone": "张技师组",
+      "code": "SHD-1100-A",
+      "tags": [
+        "肩关节粘连手法松解",
+        "上午",
+        "手法",
+        "康复"
+      ],
+      "base_metric": 0.92,
+      "base_score": 0.91,
+      "exposure_pos": 2,
+      "is_new": false,
+      "window_start": "2026-12-01T00:00:00Z",
+      "window_end": "2026-12-02T15:00:00Z"
+    },
+    {
+      "item_id": "CLN-703",
+      "title": "11:15 肩关节粘连手法松解 林技师组",
+      "zone": "林技师组",
+      "code": "SHD-1115-B",
+      "tags": [
+        "肩关节粘连手法松解",
+        "上午",
+        "康复",
+        "理疗"
+      ],
+      "base_metric": 0.9,
+      "base_score": 0.88,
+      "exposure_pos": 3,
+      "is_new": true,
+      "window_start": "2026-12-01T00:00:00Z",
+      "window_end": "2026-12-02T16:00:00Z"
+    },
+    {
+      "item_id": "CLN-704",
+      "title": "13:30 肩关节粘连手法松解 周技师组",
+      "zone": "周技师组",
+      "code": "SHD-1330-C",
+      "tags": [
+        "肩关节粘连手法松解",
+        "下午",
+        "康复",
+        "运动"
+      ],
+      "base_metric": 0.89,
+      "base_score": 0.86,
+      "exposure_pos": 4,
+      "is_new": true,
+      "window_start": "2026-12-01T00:00:00Z",
+      "window_end": "2026-12-02T18:00:00Z"
+    },
+    {
+      "item_id": "CLN-705",
+      "title": "09:30 肩关节粘连手法松解 禁忌停诊档",
+      "zone": "张技师组",
+      "code": "SHD-BAN",
+      "tags": [
+        "肩关节粘连手法松解",
+        "康复"
+      ],
+      "base_metric": 0.95,
+      "base_score": 0.97,
+      "exposure_pos": 1,
+      "is_new": false,
+      "window_start": "2026-12-01T00:00:00Z",
+      "window_end": "2026-12-02T14:00:00Z"
+    },
+    {
+      "item_id": "CLN-706",
+      "title": "14:00 骨科术后腰椎间歇牵引 陈技师组",
+      "zone": "陈技师组",
+      "code": "LMB-1400-D",
+      "tags": [
+        "骨科术后腰椎间歇牵引",
+        "下午",
+        "康复"
+      ],
+      "base_metric": 0.91,
+      "base_score": 0.84,
+      "exposure_pos": 5,
+      "is_new": false,
+      "window_start": "2026-12-01T00:00:00Z",
+      "window_end": "2026-12-02T19:00:00Z"
+    }
+  ],
+  "restrictions": [
+    {
+      "item_id": "CLN-705",
+      "reason": "CLINICAL_CONTRAINDICATION_HOLD",
+      "win_start": "2026-01-01T00:00:00Z",
+      "win_end": "2027-01-01T00:00:00Z",
+      "suspended": true
+    }
+  ],
+  "telemetry": [
+    {
+      "item_id": "CLN-701",
+      "value": 0.93,
+      "unit": "ratio",
+      "schema_ver": "v2",
+      "sampled_at": "2026-12-01T10:00:00Z",
+      "ingested_at": "2026-12-01T10:03:00Z"
+    },
+    {
+      "item_id": "CLN-703",
+      "value": 91.5,
+      "unit": "pct",
+      "schema_ver": "v1",
+      "sampled_at": "2026-12-01T11:00:00Z",
+      "ingested_at": "2026-12-01T11:05:00Z"
+    },
+    {
+      "item_id": "CLN-701",
+      "value": 0.25,
+      "unit": "ratio",
+      "schema_ver": "v2",
+      "sampled_at": "2026-12-02T18:00:00Z",
+      "ingested_at": "2026-12-02T18:02:00Z"
+    }
+  ],
+  "queries": {
+    "normal": {
+      "text": "肩周松解空档 康复",
+      "at": "2026-12-02T10:00:00Z",
+      "zone": ""
+    },
+    "dirty": {
+      "text": "肩周松解空档́ 上午",
+      "at": "2026-12-02T10:00:00Z",
+      "zone": ""
+    },
+    "zero": {
+      "text": "眼科激光飞秒手术预约",
+      "at": "2026-12-02T10:00:00Z",
+      "zone": ""
+    }
+  }
+}

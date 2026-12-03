@@ -1,0 +1,69 @@
+{
+  "service": "clinicqueue",
+  "dirty_batch_id": "cln-dirty-batch-01",
+  "valid_batch_id": "cln-valid-batch-01",
+  "normal_query": {
+    "text": "肩周松解空档 康复",
+    "at": "2026-12-02T10:00:00Z",
+    "zone": ""
+  },
+  "dirty_query": {
+    "text": "肩周松解空档́ 上午",
+    "at": "2026-12-02T10:00:00Z",
+    "zone": ""
+  },
+  "zero_query": {
+    "text": "眼科激光飞秒手术预约",
+    "at": "2026-12-02T10:00:00Z",
+    "zone": ""
+  },
+  "stage_valid_rows": [
+    {
+      "item_id": "CLN-707",
+      "title": "15:00 肩关节粘连手法松解 孙技师组",
+      "zone": "孙技师组",
+      "code": "SHD-1500-E",
+      "tags": [
+        "肩关节粘连手法松解",
+        "下午",
+        "康复",
+        "手法"
+      ],
+      "base_metric": 0.92,
+      "base_score": 0.89,
+      "exposure_pos": 3,
+      "is_new": true,
+      "window_start": "2026-12-01T00:00:00Z",
+      "window_end": "2026-12-02T20:00:00Z"
+    }
+  ],
+  "stage_rows": [
+    {
+      "item_id": "CLN-707",
+      "title": "15:00 肩关节粘连手法松解 孙技师组",
+      "zone": "孙技师组",
+      "code": "SHD-1500-E",
+      "tags": [
+        "肩关节粘连手法松解",
+        "下午",
+        "康复",
+        "手法"
+      ],
+      "base_metric": 0.92,
+      "base_score": 0.89,
+      "exposure_pos": 3,
+      "is_new": true,
+      "window_start": "2026-12-01T00:00:00Z",
+      "window_end": "2026-12-02T20:00:00Z"
+    },
+    {
+      "item_id": "CLN-BAD",
+      "title": "超界完诊率脏记录",
+      "zone": "张技师组",
+      "code": "",
+      "tags": [],
+      "base_metric": -0.5,
+      "base_score": 1.9
+    }
+  ]
+}

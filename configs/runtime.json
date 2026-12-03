@@ -1,0 +1,68 @@
+{
+  "service": "clinicqueue",
+  "title": "社区康复理疗候补重排",
+  "actor": "社区康复中心排号员",
+  "mode": "diversity",
+  "http": {
+    "host": "0.0.0.0",
+    "port": 18246,
+    "endpoint": "/api/v1/sessions"
+  },
+  "storage": {
+    "engine": "sqlite3-wal",
+    "env_var": "CLINICQUEUE_DB_PATH",
+    "default_path": "data/clinicqueue_ledger.sqlite3"
+  },
+  "domain_schema": {
+    "zone_field": "therapist_group",
+    "metric_name": "completion_rate",
+    "metric_unit": "ratio",
+    "alt_unit": "pct",
+    "alt_scale": 0.01,
+    "result_field": "ranked_sessions"
+  },
+  "modules": [
+    {
+      "id": "M1",
+      "package": "therapy_intent",
+      "title": "理疗项目意图解析",
+      "entry": "lexicon"
+    },
+    {
+      "id": "M2",
+      "package": "session_catalog",
+      "title": "理疗空档增量目录",
+      "entry": "stage/publish/restore"
+    },
+    {
+      "id": "M3",
+      "package": "contraindication_gate",
+      "title": "禁忌证与开诊截止拦截",
+      "entry": "restrictions"
+    },
+    {
+      "id": "M4",
+      "package": "slot_recall",
+      "title": "项目与时段多路召回",
+      "entry": "sessions"
+    },
+    {
+      "id": "M5",
+      "package": "attendance_signals",
+      "title": "爽约率双时点特征",
+      "entry": "telemetry"
+    },
+    {
+      "id": "M6",
+      "package": "diversity_reranker",
+      "title": "温度校准与多样性重排",
+      "entry": "sessions"
+    },
+    {
+      "id": "M7",
+      "package": "booking_voucher",
+      "title": "候补排号回执核验",
+      "entry": "receipt/feedback"
+    }
+  ]
+}
